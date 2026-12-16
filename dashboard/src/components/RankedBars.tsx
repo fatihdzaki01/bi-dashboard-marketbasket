@@ -27,6 +27,8 @@ interface RankedBarsProps {
   labelWidth?: number;
   /** Tampilkan nomor urut. */
   numbered?: boolean;
+  /** Nomor urut pertama (untuk halaman ke-2 dst. pada daftar berhalaman). */
+  startRank?: number;
   /** 2 = bagi dua kolom pada layar lebar (urutan mengalir per kolom). */
   columns?: 1 | 2;
   /** Nilai maksimum skala; default = nilai terbesar pada baris. */
@@ -47,6 +49,7 @@ export function RankedBars({
   labelWidth = 128,
   numbered = false,
   columns = 1,
+  startRank = 1,
   maxValue,
   emptyText = "Tidak ada data pada filter ini.",
   ariaLabel,
@@ -93,7 +96,7 @@ export function RankedBars({
             <div className="flex gap-2.5">
               {numbered && (
                 <span className="mt-0.5 w-5 shrink-0 text-right text-[11px] font-medium text-slate-400 tabular-nums">
-                  {i + 1}
+                  {startRank + i}
                 </span>
               )}
               <div className="min-w-0 flex-1">

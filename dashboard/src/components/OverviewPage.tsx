@@ -1,9 +1,11 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { EChartsOption } from "echarts";
 import {
   Calendar,
+  ChevronLeft,
+  ChevronRight,
   Globe,
   Lightbulb,
   Package,
@@ -57,6 +59,8 @@ function isPartialMonth(ym: string, dateMax: string): boolean {
   const daysInMonth = new Date(y, m, 0).getDate();
   return Number(dateMax.slice(8, 10)) < daysInMonth;
 }
+
+const PRODUCT_PAGE_SIZE = 5;
 
 const PRESETS: { label: string; start: string; end: string }[] = [
   { label: "2010", start: "2010-01", end: "2010-12" },
@@ -398,6 +402,12 @@ export function OverviewPage({ overview, detail, dateMax }: OverviewPageProps) {
     () => topProducts(detail, selection, productMetric, 15),
     [detail, selection, productMetric]
   );
+  // Pagination daftar produk (5 per halaman) agar kartu tidak memanjang
+  const [productPage, setProductPage] = useState(0);
+  useEffect(() => {
+    setProductPage(0);
+  }, [selection, productMetric]);
+
   const topProductRows = useMemo<RankedRow[]>(
     () =>
       topProdList.map((p) => {
@@ -420,6 +430,12 @@ export function OverviewPage({ overview, detail, dateMax }: OverviewPageProps) {
   );
 
   // ECharts: Basket Size Distribution
+  const productPageCount = Math.max(
+    1,
+    Math.ceil(topProductRows.length / PRODUCT_PAGE_SIZE)
+  );
+  const safeProductPage = Math.min(productPage, productPageCount - 1);
+
   const basketStats = useMemo(
     () => basketSummary(detail, selection),
     [detail, selection]
@@ -816,11 +832,11 @@ export function OverviewPage({ overview, detail, dateMax }: OverviewPageProps) {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="text-base font-bold text-slate-900">
-                15 Produk Teratas ({scopeLabel})
+                Top Produk Teratas
               </h2>
               <p className="text-xs text-slate-500">
-                Bandingkan produk paling sering muncul di keranjang vs penyumbang
-                pendapatan terbesar pada rentang &amp; wilayah terpilih (dari{" "}
+                {scopeLabel} · bandingkan produk paling sering muncul di
+                keranjang vs penyumbang pendapatan terbesar (dari{" "}
                 {formatInt(detail.items.length)} produk kandidat).
               </p>
             </div>
@@ -849,12 +865,60 @@ export function OverviewPage({ overview, detail, dateMax }: OverviewPageProps) {
           </div>
           <div className="mt-2">
             <RankedBars
-              rows={topProductRows}
+              rows={topProductRows.slice(
+                safeProductPage * PRODUCT_PAGE_SIZE,
+                (safeProductPage + 1) * PRODUCT_PAGE_SIZE
+              )}
               numbered
+              startRank={safeProductPage * PRODUCT_PAGE_SIZE + 1}
               color={productMetric === "frequency" ? "#2563eb" : "#059669"}
-              ariaLabel="15 produk teratas"
+              ariaLabel="Produk teratas"
             />
           </div>
+          {productPageCount > 1 && (
+            <div className="mt-3 flex items-center justify-between gap-2 border-t border-slate-100 pt-3 text-xs text-slate-500">
+              <span className="tabular-nums">
+                Peringkat {safeProductPage * PRODUCT_PAGE_SIZE + 1}–
+                {Math.min(
+                  (safeProductPage + 1) * PRODUCT_PAGE_SIZE,
+                  topProductRows.length
+                )}{" "}
+                dari {topProductRows.length}
+              </span>
+              <div className="flex items-center gap-1" role="group" aria-label="Halaman produk">
+                <button
+                  onClick={() => setProductPage(safeProductPage - 1)}
+                  disabled={safeProductPage === 0}
+                  className="rounded-lg border border-slate-200 p-1.5 text-slate-600 transition hover:bg-slate-50 disabled:opacity-30"
+                  aria-label="Halaman sebelumnya"
+                >
+                  <ChevronLeft className="h-3.5 w-3.5" />
+                </button>
+                {Array.from({ length: productPageCount }, (_, i) => (
+                  <button
+                    key={i}
+                    onClick={() => setProductPage(i)}
+                    aria-current={i === safeProductPage ? "page" : undefined}
+                    className={`h-7 min-w-7 rounded-lg px-2 text-xs font-semibold tabular-nums transition ${
+                      i === safeProductPage
+                        ? "bg-blue-600 text-white"
+                        : "border border-slate-200 text-slate-600 hover:bg-slate-50"
+                    }`}
+                  >
+                    {i + 1}
+                  </button>
+                ))}
+                <button
+                  onClick={() => setProductPage(safeProductPage + 1)}
+                  disabled={safeProductPage >= productPageCount - 1}
+                  className="rounded-lg border border-slate-200 p-1.5 text-slate-600 transition hover:bg-slate-50 disabled:opacity-30"
+                  aria-label="Halaman berikutnya"
+                >
+                  <ChevronRight className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            </div>
+          )}
         </div>
 
         <div className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] lg:col-span-5">
